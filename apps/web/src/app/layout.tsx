@@ -12,8 +12,20 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+function resolveMetadataBase(): URL {
+  const configuredUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  const vercelUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim() || process.env.VERCEL_URL?.trim();
+  const candidate = configuredUrl || vercelUrl || "http://localhost:3000";
+
+  try {
+    return new URL(candidate.includes("://") ? candidate : `https://${candidate}`);
+  } catch {
+    return new URL("http://localhost:3000");
+  }
+}
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: resolveMetadataBase(),
   title: "PreCheck — Find application blockers before submission",
   description: "A mobile-first civic-tech prototype that finds likely document and eligibility blockers before a public-service application is submitted.",
   applicationName: "PreCheck",
