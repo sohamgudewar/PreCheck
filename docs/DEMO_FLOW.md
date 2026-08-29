@@ -4,7 +4,7 @@
 The complete demo is designed for a phone-sized browser and takes a few minutes.
 
 1. **Landing:** show “Know what will fail before you submit.” and the independent prototype disclaimer. Tap **Start Demo**.
-2. **Service:** show one active option, MahaDBT Government of India Post-Matric Scholarship PreCheck. Explain that Rahul is fictional and the scenario is based on published requirements. Continue.
+2. **Service:** choose Rahul’s Post-Matric Scholarship or Sunita’s Farm Mechanization Subsidy. Explain that both people and all documents are fictional and the scenarios are based on published requirements. Continue.
 3. **Eligibility:** show short, typed questions. Use seeded Rahul Patil answers, including Maharashtra and eligible income.
 4. **Checklist:** show required identity, income certificate, bank proof, and supporting document slots.
 5. **Documents:** select the seeded synthetic failing fixtures. Do not require real uploads.
@@ -15,7 +15,7 @@ The complete demo is designed for a phone-sized browser and takes a few minutes.
 10. **Corrections:** replace identity/income fixtures with corrected synthetic versions, select the missing supporting document, and update bank details through the guided controls.
 11. **Recovery proof:** refresh once and show the same server-reported journey restored from the opaque session id.
 12. **Re-check:** process replacements if needed, run validation, and show 100% / Ready to Submit.
-13. **Trust boundary:** explain that nine allowlisted deterministic rules—not a generative eligibility decision—produce the readiness result.
+13. **Trust boundary:** explain that each service has its own allowlisted deterministic rules—not a generative eligibility decision—which produce the readiness result.
 14. **Submit:** confirm the clearly simulated submission.
 15. **Timeline:** show submitted, validation record attached, received, automated checks completed, and accepted for processing.
 16. **Language:** switch to Marathi and show that the judged citizen path remains usable.

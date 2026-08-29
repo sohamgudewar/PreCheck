@@ -6,7 +6,7 @@ PreCheck is an independent civic-tech prototype that helps citizens identify lik
 **Demo disclaimer:** PreCheck is an independent hackathon prototype. It is not affiliated with or endorsed by any government authority. All demo data and government-service integrations are simulated.
 
 ## Hackathon outcome
-The judging flow is a no-account, mobile-first journey for one configurable service: **MahaDBT Government of India Post-Matric Scholarship PreCheck**. The representative scenario is based on published scheme requirements and does not claim to describe a real applicant. A seeded fictional applicant starts with realistic validation failures, corrects them, re-runs checks, reaches 100% readiness, and submits to a simulated processing system.
+The judging flow is a no-account, mobile-first journey for two configurable services: **MahaDBT Government of India Post-Matric Scholarship PreCheck** and **MahaDBT Farm Mechanization Subsidy PreCheck**. Each representative scenario is based on published requirements and does not claim to describe a real applicant. Seeded fictional applicants start with realistic validation failures, correct them, re-run checks, reach 100% readiness, and submit to a simulated processing system.
 
 ## Users and design goals
 - Indian citizens using low-cost Android phones.
@@ -18,7 +18,7 @@ The judging flow is a no-account, mobile-first journey for one configurable serv
 ## Core journey
 1. Landing page communicates the promise and disclaimer.
 2. Start Demo creates or resumes the seeded fictional session.
-3. MahaDBT Government of India Post-Matric Scholarship PreCheck is selected.
+3. The user selects Rahul’s scholarship journey or Sunita’s farm-mechanization subsidy journey.
 4. User answers a short eligibility questionnaire.
 5. Required documents are shown with status and purpose.
 6. Synthetic documents are selected or uploaded.

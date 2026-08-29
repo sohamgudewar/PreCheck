@@ -17,7 +17,7 @@ PreCheck identifies likely problems before submission and explains:
 - How to fix it
 - What to do next
 
-The current demo implements one configurable service: **MahaDBT Government of India Post-Matric Scholarship PreCheck**. It is an independent representative scenario based on published eligibility and document requirements, not an official MahaDBT implementation.
+The current demo implements two configurable services: **MahaDBT Government of India Post-Matric Scholarship PreCheck** and **MahaDBT Farm Mechanization Subsidy PreCheck**. Both are independent representative scenarios based on published requirements, not official MahaDBT implementations.
 
 ## Demo
 
@@ -175,7 +175,7 @@ Provider URLs and credentials belong in environment variables. Run migrations be
 - Uploaded files are validated but the core demo uses server-side synthetic fixtures; durable object storage is not yet implemented.
 - There is no authentication, real government integration, or real notification delivery.
 - Rate limiting and distributed session controls are not yet implemented.
-- The demo is English-only and uses fictional data.
+- Both complete demo journeys support English and Marathi and use fictional data.
 
 These limitations are intentional for a reliable, approximately ₹0 hackathon prototype and are tracked in the planning documents.
 

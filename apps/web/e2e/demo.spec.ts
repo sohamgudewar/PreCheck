@@ -61,3 +61,35 @@ test("complete journey exposes Marathi language mode", async ({ page }) => {
   await page.getByRole("button", { name: "राहुलचा शिष्यवृत्ती अर्ज तपासा" }).click();
   await expect(page.getByRole("heading", { name: "प्रकाशित मूलभूत पात्रता तपासा" })).toBeVisible();
 });
+
+test("farmer subsidy journey blocks, fixes and reaches ready", async ({ page }) => {
+  await page.addInitScript(() => localStorage.clear());
+  await page.goto("/");
+  await page.getByRole("button", { name: "Check Sunita’s subsidy application" }).click();
+  await expect(page.getByText("Sunita Jadhav", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Review Sunita’s subsidy application" }).click();
+  await page.getByRole("button", { name: "See required documents" }).click();
+  await expect(page.getByRole("heading", { name: "7/12 land extract" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Equipment testing certificate" })).toBeVisible();
+  await page.getByRole("button", { name: "Run PreCheck" }).click();
+  await expect(page.getByRole("heading", { name: "3 things need your attention" })).toBeVisible();
+  await expect(page.getByText("Readiness score 58%", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Try blocked submission" }).click();
+  await expect(page.getByText("Server rejected submission:", { exact: false })).toBeVisible();
+
+  const landIssue = page.locator("details").filter({ hasText: "The Aadhaar and 7/12 names do not match" });
+  await landIssue.locator("summary").click();
+  await landIssue.getByRole("button", { name: "Use a current matching 7/12" }).click();
+
+  const missingIssue = page.locator("details").filter({ hasText: "A required document is missing" });
+  await missingIssue.locator("summary").click();
+  await missingIssue.getByRole("button", { name: "Add missing demo document" }).click();
+
+  const bankIssue = page.locator("details").filter({ hasText: "Your bank account name needs checking" });
+  await bankIssue.locator("summary").click();
+  await bankIssue.getByRole("button", { name: "Use matching bank proof" }).click();
+
+  await page.getByRole("button", { name: "Run PreCheck again" }).click();
+  await expect(page.getByRole("heading", { name: "Ready to submit" })).toBeVisible();
+  await expect(page.getByText("Readiness score 100%", { exact: false })).toBeVisible();
+});

@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from datetime import date
+from datetime import date, timedelta
 import re
 
 from app.domain.models import (
@@ -61,7 +61,7 @@ def _required_documents(rule: RuleDefinition, evidence: ApplicationEvidence) -> 
 
 
 def _document_types(rule: RuleDefinition, evidence: ApplicationEvidence) -> ValidationResult:
-    expected = {"identity": "identity_proof", "income_certificate": "income_certificate", "bank_proof": "bank_statement", "supporting_proof": "caste_certificate"}
+    expected = get_service(evidence.service_id).expected_document_types
     wrong = [f"{key}: {document.document_type} (expected {expected[key]})" for key, document in evidence.documents.items() if key in expected and document.document_type != expected[key]]
     return _result(rule, Outcome.PASS if not wrong else Outcome.FAIL, "Selected document type against the required slot", "; ".join(wrong) if wrong else "All selected types match", "The wrong document type cannot prove the required detail.", "Replace it with the document type named in the checklist.")
 
@@ -98,6 +98,31 @@ def _confidence(rule: RuleDefinition, evidence: ApplicationEvidence) -> Validati
     return _result(rule, Outcome.PASS if not low else Outcome.FAIL, "Extraction confidence for selected documents", f"Low confidence: {', '.join(low) if low else 'none'}; minimum: {minimum:.2f}", "Uncertain extracted details can cause a wrong check.", "Replace the document with a clearer synthetic document and process it again.", minimum)
 
 
+def _farmer_id(rule: RuleDefinition, evidence: ApplicationEvidence) -> ValidationResult:
+    document = _document(evidence, "farmer_id")
+    farmer_id = document.fields.get("farmer_id") if document else None
+    linked = document.fields.get("land_linked") if document else False
+    passes = bool(farmer_id and linked)
+    return _result(rule, Outcome.PASS if passes else Outcome.FAIL, "AgriStack Farmer ID and land-link status", f"Farmer ID: {farmer_id or 'missing'}; land linked: {bool(linked)}", "A Farmer ID linked to the farmer's land is mandatory for the simulated scheme journey.", "Create or update the Farmer ID at an authorized service centre before applying.")
+
+
+def _land_name_match(rule: RuleDefinition, evidence: ApplicationEvidence) -> ValidationResult:
+    identity = _document(evidence, "identity")
+    land = _document(evidence, "land_record")
+    identity_name = identity.fields.get("name") if identity else None
+    land_name = land.fields.get("name") if land else None
+    matches = bool(identity_name and land_name and _normalize_name(str(identity_name)) == _normalize_name(str(land_name)))
+    return _result(rule, Outcome.PASS if matches else Outcome.FAIL, "Aadhaar name against the 7/12 extract", f"Aadhaar: {identity_name or 'missing'}; 7/12: {land_name or 'missing'}", "A name difference can prevent the land record from being associated with the applicant.", "Use a current 7/12 extract with the same name as the application.")
+
+
+def _land_record_freshness(rule: RuleDefinition, evidence: ApplicationEvidence) -> ValidationResult:
+    document = _document(evidence, "land_record")
+    issued = document.fields.get("issue_date") if document else None
+    earliest = evidence.reference_date - timedelta(days=183)
+    fresh = isinstance(issued, date) and earliest <= issued <= evidence.reference_date
+    return _result(rule, Outcome.PASS if fresh else Outcome.FAIL, "7/12 issue date against the six-month freshness window", f"Issued: {issued or 'missing'}; accepted from: {earliest.isoformat()}", "MahaDBT guidance asks for a latest land extract issued within six months.", "Replace it with a 7/12 extract issued within the last six months.")
+
+
 EVALUATORS: dict[str, Evaluator] = {
     "date_match": _dob_match,
     "cross_document_name_match": _name_match,
@@ -108,6 +133,9 @@ EVALUATORS: dict[str, Evaluator] = {
     "fuzzy_name_match": _bank_name,
     "income_limit": _income_limit,
     "confidence": _confidence,
+    "farmer_id": _farmer_id,
+    "land_name_match": _land_name_match,
+    "land_record_freshness": _land_record_freshness,
 }
 
 

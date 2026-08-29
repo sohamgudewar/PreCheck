@@ -9,16 +9,14 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
 from app.api_schemas import CorrectionPayload, EligibilityPayload, FixtureSelectionPayload, SubmissionPayload
 from app.api_state import SessionState, store
 from app.domain.extractor import DocumentExtractionError
-from app.domain.fixtures import SERVICE_ID
 from app.domain.models import ExtractedDocument
-from app.domain.services import get_service
+from app.domain.services import FARMER_SERVICE_ID, SERVICE_ID, get_service, list_service_definitions
 
 router = APIRouter(prefix="/api/v1")
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 ALLOWED_MIME_TYPES = {"application/pdf", "image/jpeg", "image/png"}
 FILE_SIGNATURES = {"application/pdf": (b"%PDF-",), "image/jpeg": (b"\xff\xd8\xff",), "image/png": (b"\x89PNG\r\n\x1a\n",)}
 FILE_EXTENSIONS = {"application/pdf": {".pdf"}, "image/jpeg": {".jpg", ".jpeg"}, "image/png": {".png"}}
-EXPECTED_TYPES = {"identity": "identity_proof", "income_certificate": "income_certificate", "bank_proof": "bank_statement", "supporting_proof": "caste_certificate"}
 FIXTURES: dict[str, dict[str, Any]] = {
     "identity_mismatch": {"document_key": "identity", "document_type": "identity_proof", "fields": {"name": "Rahul S Patil", "date_of_birth": "2002-06-14"}},
     "identity_corrected": {"document_key": "identity", "document_type": "identity_proof", "fields": {"name": "Rahul Patil", "date_of_birth": "2002-06-14"}},
@@ -31,6 +29,9 @@ FIXTURES: dict[str, dict[str, Any]] = {
     "low_confidence": {"document_key": "identity", "document_type": "identity_proof", "confidence": 0.4, "fields": {"name": "Rahul Patil", "date_of_birth": "2002-06-14"}},
     "unreadable": {"document_key": "identity", "document_type": "identity_proof", "readable": False, "fields": {"name": "Rahul Patil", "date_of_birth": "2002-06-14"}},
     "extraction_failure": {"document_key": "identity", "document_type": "identity_proof", "processing_status": "extraction_failed", "fields": {}},
+    "farmer_land_record_current": {"document_key": "land_record", "document_type": "seven_twelve_extract", "fields": {"name": "Sunita Jadhav", "issue_date": "2026-07-15", "district": "Nashik"}},
+    "farmer_bank_corrected": {"document_key": "bank_proof", "document_type": "bank_statement", "fields": {"account_holder_name": "Sunita Jadhav", "aadhaar_linked": True}},
+    "farmer_testing_certificate": {"document_key": "testing_certificate", "document_type": "equipment_testing_certificate", "fields": {"agency": "Demo approved testing agency", "equipment": "Power tiller"}},
 }
 
 
@@ -46,11 +47,12 @@ def get_state(session_id: UUID) -> SessionState:
 
 
 def session_projection(state: SessionState) -> dict[str, Any]:
+    service = get_service(state.evidence.service_id)
     return {
         "session_id": state.session_id,
         "application_id": state.application_id,
-        "service_id": SERVICE_ID,
-        "service_name": get_service().name,
+        "service_id": service.service_id,
+        "service_name": service.name,
         "applicant": {"name": state.evidence.applicant_name, "date_of_birth": state.evidence.applicant_date_of_birth.isoformat(), "state": "Maharashtra"},
         "current_step": state.current_step,
         "eligibility": state.eligibility,
@@ -59,10 +61,11 @@ def session_projection(state: SessionState) -> dict[str, Any]:
 
 
 def document_projection(state: SessionState) -> dict[str, Any]:
+    expected_types = get_service(state.evidence.service_id).expected_document_types
     documents = []
     for key in state.evidence.required_documents:
         document = state.evidence.documents.get(key)
-        documents.append({"document_key": key, "required": True, "status": "processed" if document and state.processed else "selected" if document else "missing", "expected_type": EXPECTED_TYPES[key], "document_type": document.document_type if document else None})
+        documents.append({"document_key": key, "required": True, "status": "processed" if document and state.processed else "selected" if document else "missing", "expected_type": expected_types[key], "document_type": document.document_type if document else None})
     return {"application_id": state.application_id, "documents": documents}
 
 
@@ -71,8 +74,11 @@ def report_projection(report: Any) -> dict[str, Any]:
 
 
 @router.post("/demo/sessions")
-def create_session() -> dict[str, Any]:
-    return session_projection(store.create())
+def create_session(service_id: str = SERVICE_ID) -> dict[str, Any]:
+    try:
+        return session_projection(store.create(service_id))
+    except KeyError:
+        fail("SERVICE_NOT_FOUND", "That demo service is not available.", status.HTTP_404_NOT_FOUND)
 
 
 @router.get("/demo/sessions/{session_id}")
@@ -89,8 +95,7 @@ def delete_session(session_id: UUID) -> dict[str, str]:
 
 @router.get("/services")
 def list_services() -> dict[str, list[dict[str, str]]]:
-    service = get_service()
-    return {"services": [{"service_id": service.service_id, "name": service.name, "description": service.description}]}
+    return {"services": [{"service_id": service.service_id, "name": service.name, "description": service.description} for service in list_service_definitions()]}
 
 
 @router.get("/services/{service_id}")
@@ -99,7 +104,7 @@ def service_details(service_id: str) -> dict[str, Any]:
         service = get_service(service_id)
     except KeyError:
         fail("SERVICE_NOT_FOUND", "That service is not available.", status.HTTP_404_NOT_FOUND)
-    return {"service_id": service.service_id, "name": service.name, "description": service.description, "questions": ["state", "annual_income", "category_eligible", "confirms_basic_eligibility"], "required_documents": list(EXPECTED_TYPES)}
+    return {"service_id": service.service_id, "name": service.name, "description": service.description, "questions": ["state", "annual_income", "category_eligible", "confirms_basic_eligibility"], "required_documents": list(service.expected_document_types)}
 
 
 @router.put("/applications/{application_id}/eligibility")
@@ -134,8 +139,9 @@ def select_fixture(application_id: UUID, payload: FixtureSelectionPayload) -> di
     fields = dict(fixture["fields"])
     if "date_of_birth" in fields:
         fields["date_of_birth"] = datetime.fromisoformat(fields["date_of_birth"]).date()
-    if "expiry_date" in fields:
-        fields["expiry_date"] = datetime.fromisoformat(fields["expiry_date"]).date()
+    for date_key in ("expiry_date", "issue_date"):
+        if date_key in fields:
+            fields[date_key] = datetime.fromisoformat(fields[date_key]).date()
     document = ExtractedDocument(payload.document_key, fixture["document_type"], fields, confidence=fixture.get("confidence", 1.0), readable=fixture.get("readable", True), processing_status=fixture.get("processing_status", "processed"))
     store.replace_document(state, document)
     store.audit(state, "document_uploaded", {"document_key": payload.document_key, "source": "synthetic_fixture"})
@@ -147,7 +153,8 @@ async def upload_document(application_id: UUID, document_key: str = Form(...), f
     state = next((item for item in store.sessions.values() if item.application_id == application_id), None)
     if state is None:
         fail("APPLICATION_NOT_FOUND", "This application was not found.", status.HTTP_404_NOT_FOUND)
-    if document_key not in EXPECTED_TYPES:
+    expected_types = get_service(state.evidence.service_id).expected_document_types
+    if document_key not in expected_types:
         fail("WRONG_DOCUMENT_TYPE", "Choose a document slot from the checklist.", status.HTTP_422_UNPROCESSABLE_ENTITY)
     if file.content_type not in ALLOWED_MIME_TYPES:
         fail("UNSUPPORTED_FILE_TYPE", "Choose a PDF, JPG, or PNG document.", status.HTTP_415_UNSUPPORTED_MEDIA_TYPE)
@@ -161,7 +168,7 @@ async def upload_document(application_id: UUID, document_key: str = Form(...), f
     if not any(contents.startswith(signature) for signature in FILE_SIGNATURES[file.content_type]):
         fail("UNSUPPORTED_FILE_TYPE", "The file contents do not match its declared type.", status.HTTP_415_UNSUPPORTED_MEDIA_TYPE)
     safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", filename)[:120] or "document"
-    document = ExtractedDocument(document_key, EXPECTED_TYPES[document_key], {"filename": safe_name}, processing_status="uploaded")
+    document = ExtractedDocument(document_key, expected_types[document_key], {"filename": safe_name}, processing_status="uploaded")
     store.replace_document(state, document)
     store.audit(state, "document_uploaded", {"document_key": document_key, "source": "upload", "size_bytes": len(contents)})
     return {"application_id": application_id, "document_id": str(uuid4()), "document_key": document_key, "status": "uploaded"}

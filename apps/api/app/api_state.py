@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 
 from app.domain.extractor import MockDocumentExtractor
 from app.domain.fixtures import SERVICE_ID, seeded_failing_application
+from app.domain.services import get_service
 from app.domain.models import ApplicationEvidence, ExtractedDocument, ValidationReport
 from app.domain.validation import validate_application
 
@@ -27,9 +28,10 @@ class DemoStateStore:
         self.sessions: dict[UUID, SessionState] = {}
         self.extractor = MockDocumentExtractor()
 
-    def create(self) -> SessionState:
+    def create(self, service_id: str = SERVICE_ID) -> SessionState:
+        get_service(service_id)
         session_id = uuid4()
-        state = SessionState(session_id=session_id, application_id=uuid4(), evidence=seeded_failing_application())
+        state = SessionState(session_id=session_id, application_id=uuid4(), evidence=seeded_failing_application(service_id))
         self.sessions[session_id] = state
         self.audit(state, "application_started")
         return state

@@ -10,15 +10,15 @@ export default function AboutPage() {
       <header>
         <span className="eyebrow">ABOUT & TRANSPARENCY</span>
         <h1>Clear about what is real—and what is not.</h1>
-        <p className="lede">PreCheck explores how likely scholarship-application problems could be caught before submission.</p>
+        <p className="lede">PreCheck explores how likely scholarship and agricultural-subsidy application problems could be caught before submission.</p>
       </header>
       <section>
         <h2>What PreCheck is</h2>
-        <p>An independent pre-submission prototype for the Government of India Post-Matric Scholarship journey on Maharashtra’s MahaDBT portal.</p>
+        <p>An independent pre-submission prototype for scholarship and farm-mechanization subsidy journeys on Maharashtra’s MahaDBT portal.</p>
       </section>
       <section>
         <h2>A representative scenario</h2>
-        <p>Rahul Patil is fictional. His scenario is based on published scheme requirements, not a personal testimonial or a record of a real rejected application.</p>
+        <p>Rahul Patil and Sunita Jadhav are fictional. Their scenarios are based on published requirements, not personal testimonials or records of real rejected applications.</p>
       </section>
       <section>
         <h2>What works</h2>
@@ -36,12 +36,12 @@ export default function AboutPage() {
           <li>MahaDBT and government integrations</li>
           <li>Identity, income, category and bank verification</li>
           <li>Application submission and processing</li>
-          <li>Rahul’s record, documents and extracted details</li>
+          <li>Rahul’s and Sunita’s records, documents and extracted details</li>
         </ul>
       </section>
       <section>
         <h2>Not an eligibility decision</h2>
-        <p>PreCheck covers a deliberately limited subset of published requirements. It cannot approve a scholarship, establish category status, or replace current scheme guidance from the responsible authority.</p>
+        <p>PreCheck covers deliberately limited subsets of published requirements. It cannot approve a scholarship or subsidy, establish legal land ownership or category status, or replace current guidance from the responsible authority.</p>
       </section>
       <section>
         <h2>Privacy</h2>

@@ -6,6 +6,10 @@ Each service rule has `rule_id`, service, title, description, severity, category
 ## MahaDBT Post-Matric Scholarship PreCheck rules
 
 The runtime uses nine allowlisted deterministic rules. A generative model does not decide eligibility or readiness. For the same evidence and reference date, the same rule results and submission decision are produced.
+
+## MahaDBT Farm Mechanization Subsidy PreCheck rules
+
+The farmer journey uses eight service-specific deterministic rules covering AgriStack Farmer ID and land linkage, Aadhaar-to-7/12 name consistency, the six-month 7/12 freshness window, required-document presence, document types, readability, bank-name review, and extraction confidence. Its seeded scenario starts with three blocking failures and one warning, and the API refuses submission until they are corrected.
 | Rule | Check | Severity | Blocking |
 |---|---|---:|---:|
 | `DOB_MATCH` | Applicant date of birth equals identity evidence | PASS/FAIL | Yes |
