@@ -1,5 +1,8 @@
 # PreCheck
 
+[![Status: Hackathon prototype](https://img.shields.io/badge/status-hackathon_prototype-0F766E)](#limitations)
+[![Data: Synthetic](https://img.shields.io/badge/data-synthetic-2563EB)](#what-is-simulated)
+
 PreCheck is an independent civic-tech hackathon prototype that helps citizens identify likely public-service application failures before submission.
 
 > **Disclaimer:** PreCheck is not affiliated with or endorsed by any government authority. All demo data and government-service integrations are simulated.
